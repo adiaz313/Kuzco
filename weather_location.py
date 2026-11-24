@@ -4,6 +4,7 @@ import plistlib
 import subprocess
 import logging
 from configuration import ROOT,asset
+from version_info import native_bundle_versions
 
 
 def executable():
@@ -30,7 +31,7 @@ def build():
     binary.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
     bundle=binary.parents[2]
     info={'CFBundleIdentifier':'local.kuzco.weather','CFBundleName':'Kuzco Weather',
-          'CFBundleExecutable':'KuzcoWeather','CFBundlePackageType':'APPL','CFBundleVersion':'1',
+          'CFBundleExecutable':'KuzcoWeather','CFBundlePackageType':'APPL',**native_bundle_versions(),
           'LSUIElement':True,'NSLocationUsageDescription':'Kuzco uses approximate current location only when you ask for weather.',
           'NSLocationWhenInUseUsageDescription':'Kuzco uses approximate current location only when you ask for weather.'}
     (bundle/'Contents/Info.plist').write_bytes(plistlib.dumps(info))

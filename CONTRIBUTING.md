@@ -1,5 +1,14 @@
 # Contributing
 
+## Version metadata
+
+`[project].version` in `pyproject.toml` is Kuzco's authoritative version source.
+The CLI and generated native helper metadata read it through `version_info.py`;
+the Kuzco entry in `uv.lock` must match. During release preparation, update the
+single project version and regenerate the lockfile, then run the complete test
+suite. Historical release notes and evaluation reports retain the versions they
+accurately document.
+
 Use the README setup and locked Python environment. Keep patches small. Preserve
 the deterministic policy boundary, loopback inference, explicit memory semantics,
 bounded retrieval and existing audio behavior. Do not introduce cloud AI or tools

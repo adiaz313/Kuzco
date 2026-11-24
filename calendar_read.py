@@ -6,6 +6,7 @@ import subprocess
 
 from configuration import ROOT, asset
 from security_policy import enforced
+from version_info import native_bundle_versions
 
 
 def executable():
@@ -18,7 +19,7 @@ def build():
     bundle = binary.parents[2]
     info = {'CFBundleIdentifier': 'local.kuzco.calendar',
             'CFBundleName': 'Kuzco Calendar', 'CFBundleExecutable': 'KuzcoCalendar',
-            'CFBundlePackageType': 'APPL', 'CFBundleVersion': '1', 'LSUIElement': True,
+            'CFBundlePackageType': 'APPL', **native_bundle_versions(), 'LSUIElement': True,
             'NSCalendarsFullAccessUsageDescription':
                 'Kuzco reads Apple Calendar events only when you explicitly ask about your schedule. It cannot change events.'}
     (bundle / 'Contents/Info.plist').write_bytes(plistlib.dumps(info))

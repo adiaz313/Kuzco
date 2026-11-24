@@ -8,6 +8,7 @@ import sys
 import time
 import re
 import shutil
+from version_info import native_bundle_versions
 
 ROOT = Path(__file__).resolve().parent
 from configuration import home, asset
@@ -42,7 +43,7 @@ def build():
     runtime = load()
     info = {'CFBundleIdentifier': LABEL, 'CFBundleName': 'Kuzco Background',
             'CFBundleDisplayName': 'Kuzco Background', 'CFBundleExecutable': 'KuzcoBackground',
-            'CFBundlePackageType': 'APPL', 'CFBundleVersion': '1', 'LSUIElement': True,
+            'CFBundlePackageType': 'APPL', **native_bundle_versions(), 'LSUIElement': True,
             'NSMicrophoneUsageDescription': 'Kuzco listens locally for its wake word and transcribes activated requests offline.',
             'NSRemindersUsageDescription': 'Kuzco accesses Apple Reminders only when you ask to create, list, complete, or remove a reminder.',
             'NSRemindersFullAccessUsageDescription': 'Kuzco accesses Apple Reminders only when you ask to create, list, complete, or remove a reminder.',

@@ -17,6 +17,7 @@ from web_page import read_webpage, allowed_url
 from research import research_web, GUIDANCE as RESEARCH_GUIDANCE, source_footer as research_footer, check_citations, synthesis_schema, render_claims
 from skills import select as select_skill
 from security_policy import request_scope, require, enforced, TOOLS as SECURITY_TOOLS
+from version_info import cli_version
 
 MODEL = REASONING_MODEL  # Compatibility for existing local diagnostic scripts.
 TOOLS = [
@@ -540,7 +541,7 @@ def main():
     parser.add_argument("--mic-device", type=int, help="Optional sounddevice input device index")
     parser.add_argument("--max-steps", type=int, default=5, help="Tool calls per request, 1–20 (default: 5)")
     parser.add_argument("--personality", default="default", help="Instruction file name in personalities/ (default: default)")
-    parser.add_argument("--version", action="version", version="Kuzco 1.0.0rc1")
+    parser.add_argument("--version", action="version", version=cli_version())
     args = parser.parse_args()
     if args.model and args.routing:
         parser.error("Use --model or --routing, not both")
