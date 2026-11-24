@@ -89,11 +89,101 @@ class RouterTests(unittest.TestCase):
         manager=ModelSession(request,process); self.assertTrue(manager.ensure('fast')['reused'])
         process.assert_not_called(); self.assertEqual(request.call_count,1)
         request=Mock(side_effect=[{'models':[{'loaded_instances':[{'id':REASONING_MODEL},{'id':'unrelated'}]}]}, {}, loaded(FAST_MODEL)])
-        process=Mock(return_value=Mock(returncode=0))
+        process=Mock(side_effect=[Mock(returncode=0,stdout=json.dumps([
+            {'type':'llm','modelKey':'lmstudio-community/'+FAST_MODEL+'-GGUF@q4_k_m'}])),
+            Mock(returncode=0)])
         manager=ModelSession(request,process); manager.ensure('fast')
         self.assertEqual(request.call_args_list[1].args,('/api/v1/models/unload',{'instance_id':REASONING_MODEL}))
         self.assertNotIn('shell',process.call_args.kwargs)
-        self.assertEqual(process.call_args.args[0][2],FAST_MODEL)
+        self.assertEqual(process.call_args_list[1].args[0][2],FAST_MODEL)
+
+    def test_missing_target_is_rejected_before_resident_unload(self):
+        resident={'models':[{'loaded_instances':[{'id':REASONING_MODEL,'config':{}}]}]}
+        request=Mock(return_value=resident)
+        process=Mock(return_value=Mock(returncode=0,stdout=json.dumps([
+            {'type':'llm','modelKey':REASONING_MODEL}])))
+        manager=ModelSession(request,process)
+        with self.assertRaisesRegex(RuntimeError,'not installed.*left loaded'):
+            manager.ensure('fast')
+        self.assertEqual(request.call_args_list,[unittest.mock.call('/api/v1/models')])
+        self.assertEqual(process.call_count,1)
+        self.assertEqual(process.call_args.args[0][1:4],['ls','--llm','--json'])
+
+    def test_missing_hybrid_target_cannot_disrupt_reasoning_model(self):
+        resident={'models':[{'loaded_instances':[{'id':REASONING_MODEL,'config':{}}]}]}
+        request=Mock(return_value=resident)
+        process=Mock(return_value=Mock(returncode=0,stdout=json.dumps([
+            {'type':'llm','modelKey':REASONING_MODEL}])))
+        send=Mock();agent=RoutingAgent('hybrid',ModelSession(request,process))
+        with self.assertRaisesRegex(RuntimeError,'not installed.*left loaded'):
+            agent('Explain RAG',send=send)
+        send.assert_not_called()
+        self.assertEqual(request.call_count,1)
+
+    def test_reasoning_model_load_preserves_production_selection(self):
+        empty={'models':[{'loaded_instances':[]}]}
+        loaded={'models':[{'loaded_instances':[{'id':REASONING_MODEL,'config':{'ctx':16384}}]}]}
+        request=Mock(side_effect=[empty,loaded])
+        process=Mock(side_effect=[Mock(returncode=0,stdout=json.dumps([
+            {'type':'llm','modelKey':'lmstudio-community/'+REASONING_MODEL+'-GGUF@q4_k_m'}])),
+            Mock(returncode=0)])
+        event=ModelSession(request,process).ensure('reasoning')
+        self.assertEqual(event['config'],{'ctx':16384})
+        self.assertEqual(process.call_args_list[1].args[0][2],REASONING_MODEL)
+        self.assertFalse(any(call.args[0]=='/api/v1/models/unload'
+                             for call in request.call_args_list))
+
+    def test_model_status_failure_performs_no_cli_or_unload(self):
+        request=Mock(side_effect=RuntimeError('model service unavailable'));process=Mock()
+        with self.assertRaisesRegex(RuntimeError,'model service unavailable'):
+            ModelSession(request,process).ensure('fast')
+        process.assert_not_called();self.assertEqual(request.call_count,1)
+
+    def test_invalid_or_unavailable_inventory_never_unloads(self):
+        resident={'models':[{'loaded_instances':[{'id':REASONING_MODEL,'config':{}}]}]}
+        failures=[Mock(returncode=1,stdout='',stderr='service unavailable'),
+                  Mock(returncode=0,stdout='not json'),
+                  Mock(returncode=0,stdout='{}'),
+                  Mock(returncode=0,stdout='[{"type":"llm"}]')]
+        for result in failures:
+            with self.subTest(result=result.stdout):
+                request=Mock(return_value=resident);process=Mock(return_value=result)
+                with self.assertRaisesRegex(RuntimeError,'current model was left loaded'):
+                    ModelSession(request,process).ensure('fast')
+                self.assertEqual(request.call_count,1)
+
+    def test_unsupported_role_has_no_model_management_side_effects(self):
+        request,process=Mock(),Mock()
+        with self.assertRaisesRegex(ValueError,"Choose model"):
+            ModelSession(request,process).ensure('automatic')
+        request.assert_not_called();process.assert_not_called()
+
+    def test_load_failure_attempts_to_restore_previous_model(self):
+        resident={'models':[{'loaded_instances':[{'id':REASONING_MODEL,'config':{}}]}]}
+        request=Mock(side_effect=[resident,{},resident])
+        process=Mock(side_effect=[
+            Mock(returncode=0,stdout=json.dumps([{'type':'llm','modelKey':FAST_MODEL}])),
+            Mock(returncode=1,stderr='memory guard rejected load'),
+            Mock(returncode=0,stderr='')])
+        manager=ModelSession(request,process)
+        with self.assertRaisesRegex(RuntimeError,'previous model restored'):
+            manager.ensure('fast')
+        self.assertEqual(request.call_args_list[1].args,
+                         ('/api/v1/models/unload',{'instance_id':REASONING_MODEL}))
+        self.assertEqual(process.call_args_list[2].args[0][2],REASONING_MODEL)
+        self.assertEqual(manager.events[-1]['restored'],[REASONING_MODEL])
+
+    def test_failed_load_reports_failed_restoration(self):
+        resident={'models':[{'loaded_instances':[{'id':REASONING_MODEL,'config':{}}]}]}
+        request=Mock(side_effect=[resident,{}])
+        process=Mock(side_effect=[
+            Mock(returncode=0,stdout=json.dumps([{'type':'llm','modelKey':FAST_MODEL}])),
+            Mock(returncode=1,stderr='target failed'),
+            Mock(returncode=1,stderr='restore failed')])
+        manager=ModelSession(request,process)
+        with self.assertRaisesRegex(RuntimeError,'restoration failed'):
+            manager.ensure('fast')
+        self.assertIn('restore failed',manager.events[-1]['restore_error'])
 
     def test_load_failure_stops_before_inference_and_next_request_recovers(self):
         session=Mock();session.ensure.side_effect=[RuntimeError('Local model load failed'),{}]
