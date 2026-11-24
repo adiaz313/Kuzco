@@ -28,6 +28,13 @@ def _number(word):
     return int(word) if word.isdecimal() else NUMBERS.get(word)
 
 
+def _removal_title(value):
+    title = value.strip()
+    words = re.findall(r"[\w'-]+", title.casefold())
+    filler = {'my', 'the', 'a', 'an', 'it', 'that', 'this', 'reminder', 'reminders'}
+    return title if words and any(word not in filler for word in words) else None
+
+
 def _due(when, now):
     zone = now.tzinfo
     if when == 'tonight':
@@ -80,7 +87,10 @@ def parse(prompt, now=None):
     text = re.sub(r',?\s+(?:kuzco|cuzco|cusco|kusco|kuzko)$', '', text, flags=re.I)
     if re.fullmatch(r"(?:(?:what|which) reminders? (?:do i have|are on my list)(?: (?:today|right now))?|what (?:are|is) my reminders?|do i have any reminders?|what do i (?:need|have) to do|(?:show|list|read)(?: me)? (?:my )?(?:reminders|tasks)|what(?:'s| is) (?:on|in) my (?:reminders|reminder|to-do) list)", text, flags=re.I):
         return 'reminders_list', {}
-    if re.fullmatch(r'(?:mark|complete|finish|check off) (?:it|that|this) (?:as )?(?:complete|done)|(?:remove|cancel|delete) (?:it|that|this)(?: reminder)?', text, flags=re.I):
+    if (re.fullmatch(r'(?:mark|complete|finish|check off) (?:it|that|this) (?:as )?(?:complete|done)|(?:remove|cancel|delete) (?:it|that|this)(?: reminder)?', text, flags=re.I)
+            or re.fullmatch(r'(?:remove|cancel|delete)(?: (?:my|the|a))? reminder', text, flags=re.I)
+            or re.fullmatch(r'(?:remove|cancel|delete)(?: (?:my|the|a))?', text, flags=re.I)
+            or re.fullmatch(r'(?:remove|cancel|delete) from my reminders', text, flags=re.I)):
         return 'clarify_action', {}
     match = re.fullmatch(r'(?:mark|complete|finish|check off) (.+?) (?:as )?(?:complete|done)', text, flags=re.I)
     if match:
@@ -88,9 +98,14 @@ def parse(prompt, now=None):
     match = re.fullmatch(r'(?:complete|finish) (?:my |the )?(.+?) reminder', text, flags=re.I)
     if match:
         return 'reminders_complete', {'title': match[1].strip()}
-    match = re.fullmatch(r'(?:cancel|delete|remove) (?:my |the )?(.+?) (?:reminder|from my reminders)', text, flags=re.I)
+    match = re.fullmatch(r'(?:cancel|delete|remove) (.+?) from my reminders', text, flags=re.I)
     if match:
-        return 'reminders_remove', {'title': match[1].strip()}
+        title = _removal_title(match[1])
+        return ('reminders_remove', {'title': title}) if title else ('clarify_action', {})
+    match = re.fullmatch(r'(?:cancel|delete|remove) (?:my |the )?(.+?) reminder', text, flags=re.I)
+    if match:
+        title = _removal_title(match[1])
+        return ('reminders_remove', {'title': title}) if title else ('clarify_action', {})
     match = re.fullmatch(r'add (.+?) to (?:my )?(?:reminders|list|to-do list)', text, flags=re.I)
     if match:
         return 'reminders_create', {'title': match[1].strip(), 'due_iso': ''}

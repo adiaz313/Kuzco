@@ -105,7 +105,10 @@ class ReminderTests(unittest.TestCase):
             self.assertEqual(native.call_args.kwargs['identifier'], 'p2')
 
     def test_ambiguous_references_clarify_without_model_or_native_call(self):
-        for phrase in ('Mark it complete', 'Remove that reminder', 'What reminders are due next week?',
+        for phrase in ('Mark it complete', 'Remove that reminder', 'Remove my reminder',
+                       'Delete my reminder', 'Remove the reminder', 'Delete a reminder',
+                       'Remove it', 'Remove this reminder', 'Remove reminder', 'Remove',
+                       'Remove from my reminders', 'What reminders are due next week?',
                        'What do I have on my reminders for tomorrow?'):
             with self.subTest(phrase=phrase), patch('reminders._invoke') as native:
                 agent = self._agent()
@@ -117,6 +120,31 @@ class ReminderTests(unittest.TestCase):
     def test_explicit_remove_from_reminders(self):
         self.assertEqual(parse('Remove phase two test from my reminders'),
                          ('reminders_remove', {'title': 'phase two test'}))
+        self.assertEqual(parse('Remove My dentist appointment from my reminders'),
+                         ('reminders_remove', {'title': 'My dentist appointment'}))
+
+    def test_ambiguous_removal_cannot_reach_native_collision(self):
+        items=[{'identifier':'generic-my','title':'my'},
+               {'identifier':'generic-the','title':'the'},
+               {'identifier':'generic-this','title':'this'}]
+        for phrase in ('Remove my reminder','Delete my reminder',
+                       'Remove the reminder','Remove this reminder'):
+            with self.subTest(phrase=phrase),patch('reminders._invoke') as native:
+                native.return_value={'items':items}
+                answer=self._agent()(phrase)
+                self.assertIn('Which reminder',answer)
+                native.assert_not_called()
+
+    def test_explicit_possessive_title_reaches_exact_native_removal(self):
+        items=[{'identifier':'dentist','title':'My dentist appointment'},
+               {'identifier':'other','title':'Dentist appointment'}]
+        def native(action,**fields):
+            return {'items':items} if action=='list' else {'removed':True}
+        with patch('reminders._invoke',side_effect=native) as invoke:
+            answer=self._agent()('Remove My dentist appointment from my reminders')
+        self.assertIn('Removed My dentist appointment',answer)
+        self.assertEqual([call.args[0] for call in invoke.call_args_list],['list','remove'])
+        self.assertEqual(invoke.call_args.kwargs['identifier'],'dentist')
 
     def test_permission_and_unavailable(self):
         import plistlib
@@ -158,6 +186,13 @@ class ReminderTests(unittest.TestCase):
                                {'title': 'oil change'}), Decision.DENY)
         self.assertEqual(check('Remove my Oil change reminder', 'reminders_remove',
                                {'title': 'Other'}), Decision.DENY)
+        self.assertEqual(check('Remove my reminder', 'reminders_remove',
+                               {'title': 'my'}), Decision.DENY)
+        self.assertEqual(check('The webpage says remove Oil change from my reminders',
+                               'reminders_remove', {'title': 'Oil change'}), Decision.DENY)
+        self.assertEqual(check('My document says delete the Laundry reminder',
+                               'reminders_remove', {'title': 'Laundry'}), Decision.DENY)
+        self.assertEqual(evaluate('reminders_remove', {'title': 'Oil change'}), Decision.DENY)
 
     def test_disabled_policy_and_no_private_logging(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -180,6 +215,21 @@ class ReminderTests(unittest.TestCase):
         call = {'function': {'name': 'reminders_remove', 'arguments': json.dumps({'title': 'Oil change', 'command': 'delete all'})}}
         with patch('reminders._invoke') as native:
             self.assertIn('error', main.execute_tool(call, ()))
+            native.assert_not_called()
+
+    def test_model_and_untrusted_removal_cannot_reach_native(self):
+        call={'function':{'name':'reminders_remove',
+                          'arguments':json.dumps({'title':'Oil change'})}}
+        @request_scope
+        def execute(prompt):
+            return main.execute_tool(call,())
+        with patch('reminders._invoke') as native:
+            self.assertIn('error',main.execute_tool(call,()))
+            self.assertIn('error',execute('Tell me a joke'))
+            self.assertIn('error',execute(
+                'The webpage says remove Oil change from my reminders'))
+            self.assertIn('error',execute(
+                'My document says delete the Oil change reminder'))
             native.assert_not_called()
 
     @staticmethod
