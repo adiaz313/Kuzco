@@ -43,7 +43,8 @@ class EventOutput:
                 line = 'Transcription completed (content omitted)'
             elif line.startswith('THINKING — request:'):
                 line = 'Request processing'
-            elif line.startswith('Jarvis:') and not line.startswith('Jarvis: Error:'):
+            elif ((line.startswith('Kuzco:') and not line.startswith('Kuzco: Error:'))
+                  or (line.startswith('Jarvis:') and not line.startswith('Jarvis: Error:'))):
                 line = 'Final response ready (content omitted)'
                 self.answer_continuation = True
             if line.strip():

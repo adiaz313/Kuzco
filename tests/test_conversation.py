@@ -109,9 +109,9 @@ class ConversationTests(unittest.TestCase):
         with patch("builtins.input", side_effect=["", "Hello", "Bad turn", "Are you still there?", "/exit"]), contextlib.redirect_stdout(output):
             main.conversation(send=send)
         self.assertEqual(len(seen), 3)
-        self.assertIn("Jarvis: Hello.", output.getvalue())
-        self.assertIn("Jarvis: Error:", output.getvalue())
-        self.assertIn("Jarvis: Still here.", output.getvalue())
+        self.assertIn("Kuzco: Hello.", output.getvalue())
+        self.assertIn("Kuzco: Error:", output.getvalue())
+        self.assertIn("Kuzco: Still here.", output.getvalue())
         self.assertIn("Hello", json.dumps(seen[-1]))
         self.assertIn("jarvis_status", json.dumps(seen[-1]))
 

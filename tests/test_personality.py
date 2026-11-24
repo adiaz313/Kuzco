@@ -20,7 +20,7 @@ class PersonalityTests(unittest.TestCase):
         for name in ["default", "kuzco"]:
             context = personality.personality_context(name)
             self.assertIn("operational instructions", context)
-            self.assertIn("Your name is " + ("Kuzco" if name == "kuzco" else "Jarvis"), context)
+            self.assertIn("Your name is Kuzco", context)
         for name in ["../kuzco", "/tmp/other", "", "Kuzco", None, "not_installed"]:
             with self.subTest(name=name), self.assertRaises(ValueError):
                 personality.personality_context(name)

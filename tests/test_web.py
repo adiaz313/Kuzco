@@ -237,7 +237,7 @@ class WebTests(unittest.TestCase):
         import background
         logger = Mock()
         output = background.EventOutput(logger)
-        output.write('Jarvis: PRIVATE ANSWER\nSearch sources:\n[Private title](https://example.org/private-query)\n')
+        output.write('Kuzco: PRIVATE ANSWER\nSearch sources:\n[Private title](https://example.org/private-query)\n')
         output.write('[state] SPEAKING\n[state] IDLE\n')
         logged = str(logger.info.call_args_list)
         self.assertNotIn('private-query', logged)

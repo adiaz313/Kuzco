@@ -1,4 +1,4 @@
-"""Jarvis 0.6: a small local Llama tool loop. Requires Python 3.10+."""
+"""Kuzco: a local-first personal assistant for macOS."""
 import argparse
 from datetime import datetime
 import http.client
@@ -17,7 +17,7 @@ from web_page import read_webpage, allowed_url
 from research import research_web, GUIDANCE as RESEARCH_GUIDANCE, source_footer as research_footer, check_citations, synthesis_schema, render_claims
 from skills import select as select_skill
 from security_policy import request_scope, require, enforced, TOOLS as SECURITY_TOOLS
-from version_info import cli_version
+from version_info import PRODUCT_NAME, cli_version
 
 MODEL = REASONING_MODEL  # Compatibility for existing local diagnostic scripts.
 TOOLS = [
@@ -486,7 +486,7 @@ def run(prompt, documents=(), debug=False, send=chat, history=None, max_steps=5,
             debug_print(debug, "another iteration", True)
     except (Exception, KeyboardInterrupt) as error:
         # Retain completed side effects even when a later model request fails.
-        status = f"Jarvis stopped: {error or 'interrupted'}. No further tool executed."
+        status = f"{PRODUCT_NAME} stopped: {error or 'interrupted'}. No further tool executed."
         turn.append({"role": "assistant", "content": json.dumps({"jarvis_status": status})})
         debug_print(debug, "another iteration", False)
         debug_print(debug, "stopped without final answer", status)
@@ -504,7 +504,7 @@ def run(prompt, documents=(), debug=False, send=chat, history=None, max_steps=5,
 def conversation(documents=(), debug=False, max_steps=5, send=chat, personality="default", model="reasoning", agent=None):
     """Session memory is this list only; exiting discards it."""
     history = []
-    print(f"Jarvis 0.6 ({personality}) — type /exit or /quit to leave (Ctrl-D/Ctrl-C also exits).")
+    print(f"{PRODUCT_NAME} ({personality}) — type /exit or /quit to leave (Ctrl-D/Ctrl-C also exits).")
     while True:
         try:
             prompt = input("You: ")
@@ -514,9 +514,9 @@ def conversation(documents=(), debug=False, max_steps=5, send=chat, personality=
                 continue
             try:
                 answer = (agent or run)(prompt, documents, debug, send, history, max_steps, personality, model=model)
-                print(f"Jarvis: {answer}")
+                print(f"{PRODUCT_NAME}: {answer}")
             except (OSError, http.client.HTTPException, RuntimeError, ValueError, KeyError, IndexError, TypeError) as error:
-                print(f"Jarvis: Error: {error}")
+                print(f"{PRODUCT_NAME}: Error: {error}")
         except (EOFError, KeyboardInterrupt):
             print("\nGoodbye.")
             return

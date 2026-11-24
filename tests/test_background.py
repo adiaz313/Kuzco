@@ -116,7 +116,7 @@ class BackgroundTests(unittest.TestCase):
             handler = logger.handlers[-1]
             handler.maxBytes = 150
             output = background.EventOutput(logger)
-            output.write('Heard: PRIVATE PROMPT\nTHINKING — request: PRIVATE PROMPT\nJarvis: PRIVATE ANSWER\n')
+            output.write('Heard: PRIVATE PROMPT\nTHINKING — request: PRIVATE PROMPT\nKuzco: PRIVATE ANSWER\n')
             for _ in range(30): output.write('[state] IDLE\n')
             for h in list(logger.handlers): h.close(); logger.removeHandler(h)
             files = list(Path(folder).glob('runtime.log*'))

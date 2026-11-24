@@ -5,6 +5,7 @@ import tomllib
 
 
 PROJECT_METADATA = Path(__file__).resolve().with_name("pyproject.toml")
+PRODUCT_NAME = "Kuzco"
 
 
 def project_version(path=None):
@@ -18,7 +19,7 @@ def project_version(path=None):
 
 
 def cli_version():
-    return f"Kuzco {project_version()}"
+    return f"{PRODUCT_NAME} {project_version()}"
 
 
 def native_bundle_versions():

@@ -5,6 +5,7 @@ import time
 from speech_input import LocalSpeechInput, VoiceInputError
 from tts_output import speak
 from assistant_state import AssistantState, State
+from version_info import PRODUCT_NAME
 
 
 def conversation(agent, documents=(), debug=False, max_steps=5, personality="default",
@@ -24,10 +25,10 @@ def conversation(agent, documents=(), debug=False, max_steps=5, personality="def
     history = []
     state.set(State.IDLE)
     if wake:
-        print(f"Jarvis wake mode ({personality}). Say Kuzco; Ctrl-C exits. Maximum request window: {seconds:g} seconds; ends earlier after speech and silence.")
+        print(f"{PRODUCT_NAME} wake mode ({personality}). Say Kuzco; Ctrl-C exits. Maximum request window: {seconds:g} seconds; ends earlier after speech and silence.")
         print("Microphone monitors locally while idle; off during transcription, thinking, and speaking.")
     else:
-        print(f"Jarvis voice ({personality}). Enter records {seconds:g} seconds; /exit quits.")
+        print(f"{PRODUCT_NAME} voice ({personality}). Enter records {seconds:g} seconds; /exit quits.")
         print("Microphone is off while waiting, processing, and speaking.")
     while True:
         try:
@@ -66,9 +67,9 @@ def conversation(agent, documents=(), debug=False, max_steps=5, personality="def
                 answer = agent(transcript, documents=documents, debug=debug,
                                history=history, max_steps=max_steps, personality=personality)
             except Exception as error:
-                print(f"Jarvis: Error: {error}", file=sys.stderr)
+                print(f"{PRODUCT_NAME}: Error: {error}", file=sys.stderr)
                 continue  # Developer/runtime errors are never passed to TTS.
-            print(f"Jarvis: {answer}", flush=True)
+            print(f"{PRODUCT_NAME}: {answer}", flush=True)
             try:
                 if wake:
                     print("SPEAKING — microphone off.", flush=True)
