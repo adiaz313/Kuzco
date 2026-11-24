@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import sqlite3
 from datetime import datetime, timezone
+from security_policy import request_scope
 
 LIMIT = 5
 MAX_CONTENT = 500
@@ -29,9 +30,10 @@ def credential(text):
 
 def parse(prompt):
     text = clean(prompt)
-    patterns = [('remember', r'(?:please )?remember (?:that )?(.+)'),
-                ('forget', r'(?:please )?forget (?:that )?(.+)'),
-                ('update', r'(?:please )?update (.+?) to (.+)'),
+    patterns = [('remember', r'(?:please )?remember that (.+)'),
+                ('forget', r'(?:please )?forget that (.+)'),
+                ('forget', r'(?:please )?forget (?:my |the )?memory about (.+)'),
+                ('update', r'(?:please )?update (?:my |the )?memory about (.+?) to (.+)'),
                 ('recall', r'(?:what do you remember|what have you remembered)(?: about (.+))?'),
                 ('recall', r'(?:recall|show my memories about) (.+)')]
     for action, pattern in patterns:
@@ -78,7 +80,7 @@ class MemoryStore:
 
     def _operate(self, action, args):
         if action not in {'remember', 'recall', 'update', 'forget'}:
-            return 'Use remember that …, recall …, update … to …, or forget that ….'
+            return 'Use remember that …, recall …, update my memory about … to …, or forget my memory about …; nothing changed.'
         expected = 2 if action == 'update' else 1
         if not isinstance(args, (tuple, list)) or len(args) != expected or any(not isinstance(x, str) for x in args) or (action != 'recall' and any(not clean(x) for x in args)):
             return 'Invalid memory operation; nothing changed.'
@@ -140,6 +142,7 @@ class MemoryStore:
             db.close()
 
 
+@request_scope
 def handle(prompt, personality='default', history=None, debug=False):
     command = parse(prompt)
     if command is None:

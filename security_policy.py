@@ -221,7 +221,9 @@ def evaluate(name, args, registry=TOOLS):
             pattern = r'(?:^|[,;]|\b(?:and|then))\s*(?:then\s+)?(?:(?:can|could|would)\s+you\s+)?(?:please\s+)?(?:open|launch|start)\s+(?:the\s+)?' + re.escape(app) + r'(?:[.!?,;]|\s+(?:and|then|please|for me)\b|$)'
             if not re.search(pattern, prompt.strip(), re.I):
                 return Decision.DENY
-    if name.startswith('memory_') and prompt is not None:
+    if name.startswith('memory_'):
+        if prompt is None:
+            return Decision.DENY
         from memory import parse
         parsed = parse(prompt)
         if not parsed or 'memory_' + parsed[0] != name or tuple(args.values()) != parsed[1]:

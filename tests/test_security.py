@@ -124,11 +124,15 @@ class SecurityTests(unittest.TestCase):
         with patch('memory.database_path', return_value=store.path):
             self.assertIn('saved', main.run('remember that my favorite color is blue'))
             self.assertIn('blue', main.run('recall color'))
-            self.assertIn('forgotten', main.run('forget my favorite color'))
+            self.assertIn('forgotten', main.run('forget my memory about my favorite color'))
 
     def test_memory_clarification_is_not_logged_as_policy_denial(self):
         store = memory.MemoryStore(self.path/'memory.db')
-        self.assertIn('specify a topic', store.operate('recall', ('preferences',)))
+        token = policy.REQUEST.set('Recall preferences')
+        try:
+            self.assertIn('specify a topic', store.operate('recall', ('preferences',)))
+        finally:
+            policy.REQUEST.reset(token)
         row = json.loads((self.path/'security.jsonl').read_text().splitlines()[-1])
         self.assertEqual((row['decision'], row['outcome']), ('EXECUTE', 'success'))
 
