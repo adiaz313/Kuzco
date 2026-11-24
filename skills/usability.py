@@ -7,6 +7,7 @@ import json
 import re
 import time
 import logging
+from contextlib import nullcontext
 from . import greeting,greeting_context,timekeeping,weather,reminders,mac_control,calendar_readonly,calendar_skill,maps_places,travel_time,recommendations
 
 
@@ -84,7 +85,11 @@ def handle(prompt, history, personality, execute, debug_print, debug):
         tool='get_current_time' if clock else 'get_weather'
         call={'tool':tool,'arguments':{}}
         turn.append({'role':'assistant','content':json.dumps(call)})
-        result=execute({'function':{'name':tool,'arguments':'{}'}},())
+        followup = bool(forecast and not weather.parse(text))
+        if followup:
+            from security_policy import weather_followup_scope
+        with weather_followup_scope() if followup else nullcontext():
+            result=execute({'function':{'name':tool,'arguments':'{}'}},())
         answer=timekeeping.respond(clock,result,personality) if clock else weather.respond(forecast,result,personality)
         # Retain source/time and the interpreted evidence, not three days of hourly arrays.
         evidence=result if clock or result.get('error') else {key:result[key] for key in ('source','url','timezone','as_of','current')}

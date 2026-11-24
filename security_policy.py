@@ -1,5 +1,6 @@
 """Trusted action policy. Model JSON supplies arguments, never risk or grants."""
 from contextvars import ContextVar
+from contextlib import contextmanager
 from dataclasses import dataclass
 from enum import Enum
 from functools import wraps
@@ -69,6 +70,7 @@ TOOLS = MappingProxyType({
     'memory_forget': Tool(Risk.LOCAL_ACTION, ('target',)),
 })
 REQUEST = ContextVar('trusted_request', default=None)
+WEATHER_FOLLOWUP = ContextVar('trusted_weather_followup', default=False)
 from configuration import settings_path
 CONFIG = settings_path('security_settings.json')
 
@@ -84,6 +86,16 @@ def request_scope(function):
         finally:
             REQUEST.reset(token)
     return wrapped
+
+
+@contextmanager
+def weather_followup_scope():
+    """Grant one bounded weather follow-up recognized from trusted history."""
+    token = WEATHER_FOLLOWUP.set(True)
+    try:
+        yield
+    finally:
+        WEATHER_FOLLOWUP.reset(token)
 
 
 def evaluate(name, args, registry=TOOLS):
@@ -113,6 +125,23 @@ def evaluate(name, args, registry=TOOLS):
     if tool.risk == Risk.EXTERNAL_ACTION:
         return Decision.CONFIRM  # Reserved for explicitly registered future code.
     prompt = REQUEST.get()
+    if name == 'get_weather':
+        if prompt is None:
+            return Decision.DENY
+        from skills.usability import clean
+        from skills.weather import parse as parse_weather
+        from skills.greeting import matches as greeting_matches
+        trusted = clean(prompt)
+        # A location-qualified weather question remains weather intent, but the
+        # model still cannot supply coordinates: get_weather has no arguments.
+        without_location = re.sub(
+            r'\s+in\s+(?:my\s+)?(?:current\s+location|[a-z][a-z .\'-]{1,79})$',
+            '', trusted, flags=re.I)
+        followup = bool(WEATHER_FOLLOWUP.get() and re.fullmatch(
+            r'(?:what|how) about (?:today|tonight|tomorrow)', trusted))
+        if not (parse_weather(trusted) or parse_weather(without_location)
+                or greeting_matches(trusted) or followup):
+            return Decision.DENY
     if name in {'focus_application', 'volume_adjust', 'volume_set', 'volume_mute',
                 'music_transport', 'music_play_named'}:
         if prompt is None:
