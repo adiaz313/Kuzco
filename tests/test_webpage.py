@@ -4,6 +4,7 @@ import socket
 import subprocess
 import unittest
 import gzip
+from version_info import project_version
 from unittest.mock import Mock, patch
 import main
 import page_fetch
@@ -28,6 +29,20 @@ def reply(**kwargs):
     return {'content': json.dumps(kwargs)}
 
 class PageTests(unittest.TestCase):
+    def test_page_reader_uses_authoritative_user_agent_without_changing_headers(self):
+        addresses=[(socket.AF_INET,socket.SOCK_STREAM,6,'',('93.184.216.34',80))]
+        response=Mock(status=200);response.getheaders.return_value=[('Content-Type','text/html')]
+        response.read.return_value=b'<html></html>'
+        connection=Mock();connection.getresponse.return_value=response
+        with patch('page_fetch.public_addresses',return_value=addresses), \
+             patch('page_fetch.socket.socket'), \
+             patch('page_fetch.http.client.HTTPConnection',return_value=connection):
+            page_fetch.request_once('http://example.org/article')
+        method,target=connection.request.call_args.args
+        headers=connection.request.call_args.kwargs['headers']
+        self.assertEqual((method,target),('GET','/article'))
+        self.assertEqual(headers,{'User-Agent':f'Kuzco/{project_version()} (read-only page reader)',
+            'Accept':'text/html,application/xhtml+xml','Accept-Encoding':'identity'})
     def test_empty_model_ranking_query_uses_local_user_request(self):
         prompt = 'Read '+URL+' about research'
         choices = iter([reply(tool='read_webpage',arguments={'url':URL,'query':''}),reply(answer='Evidence received.')])

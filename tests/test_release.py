@@ -93,6 +93,18 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(install_assets.download(entry),p)
             network.assert_not_called()
 
+    def test_setup_download_uses_authoritative_user_agent(self):
+        payload=b'fixture'; entry={'path':'fixture','sha256':hashlib.sha256(payload).hexdigest(),
+            'url':'https://example.org/fixture','max_bytes':100}
+        response=Mock();response.__enter__=Mock(return_value=response);response.__exit__=Mock(return_value=False)
+        response.read.side_effect=[payload,b'']
+        opener=Mock();opener.open.return_value=response
+        with patch('install_assets.urllib.request.build_opener',return_value=opener):
+            self.assertEqual(install_assets.download(entry).read_bytes(),payload)
+        request=opener.open.call_args.args[0]
+        self.assertEqual(request.get_header('User-agent'),install_assets.user_agent())
+        self.assertEqual(request.full_url,entry['url'])
+
     def test_bad_download_keeps_existing_asset(self):
         p=configuration.asset('fixture');p.parent.mkdir(parents=True);p.write_bytes(b'old')
         entry={'path':'fixture','sha256':hashlib.sha256(b'expected').hexdigest(),'url':'https://example.org/fixture','max_bytes':100}

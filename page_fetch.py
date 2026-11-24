@@ -5,8 +5,13 @@ import socket
 import ssl
 import zlib
 from urllib.parse import urlsplit, urlunsplit, urljoin
+from version_info import project_version
 
 MAX_BYTES = 2_000_000
+
+
+def user_agent():
+    return f"Kuzco/{project_version()} (read-only page reader)"
 
 
 def validate_url(url):
@@ -45,7 +50,7 @@ def request_once(url):
             sock = ssl.create_default_context(cafile=certifi.where()).wrap_socket(sock, server_hostname=host)
         connection.sock = sock
         target = urlunsplit(('', '', parsed.path or '/', parsed.query, ''))
-        connection.request('GET', target, headers={'User-Agent': 'Kuzco/0.1 (read-only page reader)',
+        connection.request('GET', target, headers={'User-Agent': user_agent(),
                            'Accept': 'text/html,application/xhtml+xml', 'Accept-Encoding': 'identity'})
         response = connection.getresponse()
         headers = dict((key.lower(), value) for key, value in response.getheaders())

@@ -13,6 +13,11 @@ import tempfile
 import urllib.request
 from urllib.parse import urlsplit
 from configuration import ROOT, asset, initialize
+from version_info import project_version
+
+
+def user_agent():
+    return f"Kuzco-Setup/{project_version()}"
 
 
 class HTTPSRedirects(urllib.request.HTTPRedirectHandler):
@@ -37,7 +42,7 @@ def download(entry):
     import certifi
     context = ssl.create_default_context(cafile=certifi.where())
     opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=context), HTTPSRedirects())
-    request = urllib.request.Request(entry['url'], headers={'User-Agent': 'Kuzco-Setup/1.0rc1'})
+    request = urllib.request.Request(entry['url'], headers={'User-Agent': user_agent()})
     # Only checked-in manifest URLs; no user/model-provided URL execution.
     with tempfile.NamedTemporaryFile(dir=destination.parent, delete=False) as output:
         temporary = Path(output.name)

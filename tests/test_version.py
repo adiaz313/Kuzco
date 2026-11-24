@@ -10,6 +10,8 @@ from unittest.mock import patch
 
 import service
 import version_info
+import install_assets
+import page_fetch
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,6 +50,15 @@ class VersionTests(unittest.TestCase):
                     "KuzcoVersion": "9.8.7.dev6",
                     "CFBundleShortVersionString": "9.8.7",
                     "CFBundleVersion": "9.8.7"})
+                self.assertEqual(install_assets.user_agent(), "Kuzco-Setup/9.8.7.dev6")
+                self.assertEqual(page_fetch.user_agent(),
+                                 "Kuzco/9.8.7.dev6 (read-only page reader)")
+
+    def test_outbound_product_identity_matches_authoritative_version(self):
+        expected = version_info.project_version()
+        self.assertEqual(install_assets.user_agent(), f"Kuzco-Setup/{expected}")
+        self.assertEqual(page_fetch.user_agent(),
+                         f"Kuzco/{expected} (read-only page reader)")
 
     def test_background_bundle_uses_authoritative_version(self):
         with tempfile.TemporaryDirectory() as folder:
