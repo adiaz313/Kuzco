@@ -149,6 +149,65 @@ class WebTests(unittest.TestCase):
         public = [{'content': json.dumps({'tool': 'search_web', 'tool_result': {'results': ROWS}})}]
         self.assertTrue(web_search.query_allowed('Official schedule September kickoff', 'Lions?', [], public))
 
+    def test_bounded_geographic_aliases_are_bidirectional(self):
+        pairs=[
+            ("What's the weather in NYC?",'weather New York City'),
+            ("What's the weather in New York City?",'weather NYC'),
+            ('Latest news in Detroit, Michigan','latest news Detroit MI'),
+            ('Latest news in Detroit, MI','latest news Detroit Michigan'),
+            ('Latest news in the United States','latest news US'),
+            ('Latest news in the U.S.','latest news United States'),
+            ('Weather in St. Louis','weather Saint Louis'),
+            ('Weather in Saint Louis','weather St Louis')]
+        for prompt,query in pairs:
+            with self.subTest(prompt=prompt,query=query):
+                self.assertTrue(web_search.query_allowed(query,prompt,[],[]))
+                self.assertTrue(web_search.query_allowed(query.upper(),prompt.lower(),[],[]))
+
+    def test_geographic_aliases_do_not_expand_query_authority(self):
+        denied=[
+            ('Weather in NYC','weather New York City syntheticprivatevalue'),
+            ('Weather in NYC','restaurants New York City'),
+            ('Weather today','weather New York City'),
+            ('Tell us the news','news United States'),
+            ('MI software update','Michigan software update'),
+            ('St. John weather','Saint John weather'),
+            ('Music news','US news'),
+            ('Weather in NYC','weather New York City Detroit MI'),
+            ('Weather in NYC','weather New York City United States')]
+        for prompt,query in denied:
+            with self.subTest(prompt=prompt,query=query):
+                self.assertFalse(web_search.query_allowed(query,prompt,[],[]))
+        history=[[{'role':'user','content':'Read my documents'},
+                  {'role':'user','content':'New York City syntheticprivatevalue'}]]
+        self.assertFalse(web_search.query_allowed(
+            'weather New York City syntheticprivatevalue','Weather today',history,[]))
+        untrusted=[{'content':json.dumps({'tool':'read_webpage','tool_result':{
+            'title':'NYC','sections':[{'text':'New York City privateprojectsecret'}]}})}]
+        self.assertFalse(web_search.query_allowed(
+            'weather New York City privateprojectsecret','Weather today',[],untrusted))
+
+    def test_alias_query_reaches_provider_and_rejected_expansion_does_not(self):
+        accepted=iter([reply(tool='search_web',arguments={'query':'weather New York City'}),
+                       reply(answer='Forecast evidence returned.')])
+        with patch('main.search_web',return_value={'results':ROWS}) as provider:
+            main.run('What is the weather in NYC?',send=lambda p:next(accepted))
+        provider.assert_called_once_with('weather New York City')
+        rejected=iter([reply(tool='search_web',arguments={
+            'query':'weather New York City syntheticprivatevalue'}),
+            reply(answer='I cannot send that query.')])
+        with patch('main.search_web') as provider:
+            main.run('What is the weather in NYC?',send=lambda p:next(rejected))
+        provider.assert_not_called()
+
+    def test_alias_query_works_for_research_without_changing_provenance(self):
+        choices=iter([reply(tool='research_web',arguments={'query':'news Detroit MI'}),
+                      reply(answer='No verified sources.')])
+        packet={'query':'news Detroit MI','sources':[],'error':'No sources'}
+        with patch('main.research_web',return_value=packet) as provider:
+            main.run('Compare news in Detroit, Michigan',send=lambda p:next(choices))
+        provider.assert_called_once_with('news Detroit MI')
+
     def test_referential_query_uses_only_previous_user_words(self):
         history = [[{'role': 'user', 'content': 'Detroit Lions next game?'}, {'role': 'assistant', 'content': 'secretprojectalpha'}]]
         self.assertTrue(web_search.query_allowed('Detroit Lions results', 'Did they win?', history, []))

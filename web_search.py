@@ -104,6 +104,33 @@ january february march april may june july august september october november dec
 monday tuesday wednesday thursday friday saturday sunday'''.split())
 
 
+def _words(text):
+    # Normalize only punctuation inside the two approved dotted aliases. This
+    # does not add equivalence or authorize any new term by itself.
+    text = re.sub(r'\bu\s*\.\s*s\s*\.?', 'us', text, flags=re.I)
+    text = re.sub(r'\bst\.', 'st', text, flags=re.I)
+    return set(re.findall(r'\w+', text.casefold()))
+
+
+def _geographic_alias_words(text):
+    """Equivalents derived only from bounded locations in trusted user text."""
+    normalized = re.sub(r'\bu\s*\.\s*s\s*\.?', 'us', text.casefold())
+    normalized = re.sub(r'\bst\.', 'st', normalized)
+    allowed = set()
+    if re.search(r'\bnyc\b|\bnew\s+york\s+city\b', normalized):
+        allowed |= {'nyc', 'new', 'york', 'city'}
+    if re.search(r'\bdetroit\s*,?\s*(?:mi|michigan)\b', normalized):
+        allowed |= {'detroit', 'mi', 'michigan'}
+    geographic_us = (re.search(r'\bunited\s+states\b', normalized)
+        or re.search(r'\b(?:in|across|within|throughout|from|outside|inside)\s+(?:the\s+)?us\b', normalized)
+        or re.search(r'\bus\s+(?:news|weather|government|economy|markets?|states?|cities|travel|availability)\b', normalized))
+    if geographic_us:
+        allowed |= {'us', 'united', 'states'}
+    if re.search(r'\b(?:st|saint)\s+louis\b', normalized):
+        allowed |= {'st', 'saint', 'louis'}
+    return allowed
+
+
 def query_allowed(query, prompt, history, turn):
     """Only user-supplied/public terms and neutral search vocabulary may leave.
 
@@ -113,21 +140,21 @@ def query_allowed(query, prompt, history, turn):
     """
     if not isinstance(query, str):
         return False
-    words = lambda text: set(re.findall(r'\w+', text.casefold()))
-    allowed = QUERY_WORDS | words(prompt)
+    allowed = QUERY_WORDS | _words(prompt) | _geographic_alias_words(prompt)
     now = datetime.now()
     allowed |= {str(i) for i in range(32)} | {str(now.year + i) for i in (-1, 0, 1)}
     if history and re.search(r'\b(?:it|its|they|them|their|that|those)\b', prompt, re.I):
-        allowed |= words(history[-1][0].get('content', ''))
+        previous = history[-1][0].get('content', '')
+        allowed |= _words(previous) | _geographic_alias_words(previous)
     for message in turn:
         try:
             envelope = json.loads(message['content'])
             if isinstance(envelope, dict) and envelope.get('tool') == 'search_web':
                 for row in envelope.get('tool_result', {}).get('results', []):
-                    allowed |= words(' '.join(str(row.get(k, '')) for k in ('title', 'snippet', 'source', 'date')))
+                    allowed |= _words(' '.join(str(row.get(k, '')) for k in ('title', 'snippet', 'source', 'date')))
         except (ValueError, TypeError, AttributeError):
             continue
-    return words(query) <= allowed
+    return _words(query) <= allowed
 
 
 def source_footer(turn):
