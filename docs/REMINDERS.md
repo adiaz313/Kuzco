@@ -20,7 +20,9 @@ John.” Relative minutes/hours and explicit today/tomorrow/weekday times are
 supported. An unspecified or ambiguous time prompts for clarification. Listing
 returns at most 20 incomplete items; spoken replies mention at most 10. Exact
 unique title selection is required before completion or removal. Ambiguous matches
-are never changed.
+are never changed. Name the reminder to remove, for example, “Remove oil change
+from my reminders.” A generic removal request without a substantive title is
+rejected before native deletion can run.
 
 “Morning” means 9 AM, “afternoon” 3 PM, “evening” 7 PM, and “night” 8 PM.
 “Tonight” means 7 PM today, if still in the future. These defaults are stated

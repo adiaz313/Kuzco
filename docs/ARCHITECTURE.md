@@ -41,7 +41,7 @@ There is no full GUI. Personality files are independent instructions.
 
 ## Release status
 
-Kuzco v1.5.0 is the current release line. Sherpa remains the wake detector after
+Kuzco v1.6.0 is the maintenance release. Sherpa remains the wake detector after
 OpenWakeWord evaluation, and Piper is the default speech output. Historical phase
 reports in `evaluation/` describe the development and release process as it stood
 at the time; they are not instructions for the current installation.

@@ -1,6 +1,6 @@
 # Kuzco — local-first personal AI butler for macOS
 
-Kuzco v1.5.0 is an inspectable personal assistant for Apple Silicon Macs. It
+Kuzco v1.6.0 is an inspectable personal assistant for Apple Silicon Macs. It
 combines deterministic Python Skills, narrow native macOS integrations, and a
 local Llama 3.1 8B model. Common tasks such as time, greetings, reminders,
 calendar queries, volume, Maps routes, and recommendations use structured code
@@ -13,7 +13,7 @@ assistant logic run locally. Weather, DDGS search/web reading, and Apple
 MapKit/Places require network access. Calendar, Reminders, Music, location, and
 audio controls use permission-controlled macOS services.
 
-## What v1.5.0 supports
+## What v1.6.0 supports
 
 - “Kuzco” wake listening with Sherpa, local Whisper STT, and local Piper TTS
   (Daniel is an optional macOS fallback).
@@ -83,6 +83,7 @@ Clone the public repository and install the locked environment:
 ```sh
 git clone https://github.com/adiaz313/Kuzco.git
 cd Kuzco
+git checkout v1.6.0
 uv sync --locked --managed-python --group release-test
 uv run --locked python configuration.py
 uv run --locked python install_assets.py --accept-model-terms
@@ -117,6 +118,10 @@ not the validated configuration. No model weights are modified.
 
 Kuzco’s default data root is `~/Library/Application Support/Kuzco`. Override it
 with `KUZCO_HOME=/absolute/path` consistently during setup and launch.
+Use the default or another local, unsynced directory. File Provider-managed
+folders can reattach Finder metadata to app bundles and cause strict macOS
+signature checks to fail. If that happens during setup, build the helpers in a
+local, unsynced data root using the documented setup commands.
 
 | Data-root location | Purpose |
 |---|---|
@@ -157,6 +162,17 @@ uv run --locked python main.py --wake --personality kuzco --indicator
 Allow microphone access when macOS asks. Only final human-facing responses are
 spoken. Add `--debug` only when you intentionally want prompts and evidence in
 Terminal; review debug output before sharing it.
+
+Use explicit commands for persistent memory. For example:
+
+- “Remember that my favorite coffee is Kenyan.”
+- “What do you remember about my favorite coffee?”
+- “Update my memory about my favorite coffee to Colombian.”
+- “Forget my memory about my favorite coffee.”
+
+Use the exact stored subject for updates and removals. Casual phrases such as
+“remember to” and “don't forget to” do not create persistent memories. Use
+“Remind me …” or “Add … to my reminders” for Apple Reminders.
 
 ### Background service and menu bar
 
@@ -216,5 +232,5 @@ system prompts are not sent to DDGS.
 - The source distribution downloads runtime model assets separately; their
   upstream licenses remain distinct from Kuzco’s GPL source license.
 
-See [release notes](RELEASE_NOTES_v1.5.0.md), [contributing](CONTRIBUTING.md),
+See [release notes](RELEASE_NOTES_v1.6.0.md), [contributing](CONTRIBUTING.md),
 [license](LICENSE), and [third-party notices](THIRD_PARTY.md).

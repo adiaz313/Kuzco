@@ -3,8 +3,8 @@
 ## Version metadata
 
 `[project].version` in `pyproject.toml` is Kuzco's authoritative version source.
-The CLI and generated native helper metadata read it through `version_info.py`;
-the Kuzco entry in `uv.lock` must match. During release preparation, update the
+The CLI, generated native helper metadata, and setup/page-reader HTTP identities
+read it through `version_info.py`. The Kuzco entry in `uv.lock` must match. During release preparation, update the
 single project version and regenerate the lockfile, then run the complete test
 suite. Historical release notes and evaluation reports retain the versions they
 accurately document.
@@ -28,8 +28,5 @@ Do not blindly upgrade packages to silence findings. Record applicability.
 Only intentional source, defaults, tests and public documentation belong in Git.
 Never add recordings, credentials, private documents, SQLite files, local settings,
 model binaries or raw personal debug traces. Report security issues privately
-to the project maintainer; no public private-log dump. A public reporting address
-will be established before publication, not invented for this private candidate.
-
-This candidate has no upstream Git history or public remote. Local release
-construction commits are not a v1 tag. Publication requires a separate decision.
+to the project maintainer. Keep private logs and reproduction data out of public
+issues. Published release tags are immutable.

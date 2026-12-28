@@ -21,6 +21,12 @@ This is an application boundary, not a Python sandbox. Installed code, local con
 
 Web retrieval is READ_ONLY despite making network requests: it does not post, purchase, authenticate or change external state. “Forget” targets one uniquely identified memory record; it is not arbitrary file deletion. No shell, arbitrary SQL, browser automation or general filesystem tool exists.
 
+Weather requires a trusted weather intent or a supported immediate follow-up to
+one. An unrelated turn clears follow-up authority. Model suggestions and retrieved
+text cannot authorize a location lookup. Web query rewrites can use a bounded set
+of geographic aliases from trusted wording; they gain no authority to send extra
+private information.
+
 ## Confirmation
 
 `Confirmations` is a trusted-code interface, not a tool. Requests create bounded, expiring, one-use tickets tied to exact action arguments. Only a future trusted interaction handler may record approval. `execute` reevaluates current policy and consumes the matching grant before executing. A JSON `confirmed: true`, a model claim of consent, or an unknown ticket grants nothing. No current tool requires an extra confirmation prompt, and no dangerous demonstration capability or confirmation UI was added.
